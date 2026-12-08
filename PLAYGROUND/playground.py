@@ -53,9 +53,10 @@ from SMIP_API.smip_flask_api import app                         # noqa: E402
 
 from DISPLAY_SCRIPTS.application_details import component as _ds_app_details   # noqa: E402
 from BROWSER_SCRIPTS.list_libraries     import component as _bs_libraries      # noqa: E402
+from BROWSER_SCRIPTS.topology_report    import component as _bs_topology       # noqa: E402
 
 DISPLAY_SCRIPT_MODULES = (_ds_app_details,)
-BROWSER_SCRIPT_MODULES = (_bs_libraries,)
+BROWSER_SCRIPT_MODULES = (_bs_libraries, _bs_topology)
 
 for _mod in DISPLAY_SCRIPT_MODULES + BROWSER_SCRIPT_MODULES:
     _mod.register(app)
@@ -92,6 +93,7 @@ DISPLAY_SCRIPTS_BY_TYPE = {
 
 BROWSER_SCRIPTS_CATALOG = [
     {"folder": "list_libraries", "label": "List Libraries"},
+    {"folder": "topology_report", "label": "Topology Report"},
 ]
 
 
