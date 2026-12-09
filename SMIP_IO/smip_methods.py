@@ -25,6 +25,27 @@ except ImportError:
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
+def _bigint_literal(value):
+    """Return `value` as a BigInt string ("4", "-12") for inline GraphQL.
+
+    Accepts an int or an integer digit-string (optional leading minus).
+    Raises ValueError for anything else -- floats, bools (bool is an int
+    subclass, so it is rejected explicitly), or non-integer strings.
+    """
+    if isinstance(value, bool):
+        raise ValueError(f"int_value must be an integer, not bool; got {value!r}")
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, str):
+        text = value.strip()
+        digits = text[1:] if text.startswith("-") else text
+        if digits.isdigit() and digits.isascii():
+            return text
+    raise ValueError(
+        f"int_value must be an int or integer digit-string; got {value!r}"
+    )
+
+
 def _attribute_patch_parts(
     string_value=None,
     enumeration_value=None,
@@ -49,7 +70,10 @@ def _attribute_patch_parts(
     if bool_value is not None:
         parts.append("boolValue: " + json.dumps(bool_value))
     if int_value is not None:
-        parts.append("intValue: " + json.dumps(int_value))
+        # intValue is a PostGraphile BigInt: inline literals MUST be strings
+        # (`intValue: "4"`); an unquoted `4` fails the whole document with
+        # HTTP 400 "Can only parse string values".
+        parts.append("intValue: " + json.dumps(_bigint_literal(int_value)))
     if float_value is not None:
         parts.append("floatValue: " + json.dumps(float_value))
     if datetime_value is not None:
@@ -558,6 +582,13 @@ class SMIPMethods:
             ``string_value``, ``enumeration_value``, ``object_value``,
             ``bool_value``, ``int_value``, ``float_value``, ``datetime_value``.
             At least one value kwarg must be non-None per item.
+            ``int_value`` takes an int or an integer digit-string (leading
+            minus allowed) and is sent as a BigInt string literal
+            (``intValue: "4"``); PostGraphile rejects an unquoted BigInt.
+            Floats/bools/other strings raise ValueError.
+
+        Note: ``intValue`` is a BigInt, so reads return it as a STRING
+        (e.g. ``"4"``), not a number. Convert with ``int()`` if needed.
 
         Returns
         -------

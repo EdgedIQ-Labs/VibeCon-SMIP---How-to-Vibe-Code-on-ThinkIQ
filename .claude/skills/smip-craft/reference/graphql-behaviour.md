@@ -27,6 +27,16 @@ each earned on a live tenant. Dates are when they were observed.
   as `stringValue` leaves it **silently empty**. Same for enumerations:
   `enumerationValue` is the stored value defined on the enum type, **not an
   index**; an unknown value silently no-ops.
+- **`BigInt` literals must be quoted** (observed 2026-12-09). The API is
+  PostGraphile, which maps Postgres `bigint` (ids, an INT attribute's
+  `intValue`) to a `BigInt` scalar carried as a string, since 64-bit values
+  overflow a JS number. **Inline** in the document, `patch: {intValue: "4"}`
+  works and `intValue: 4` rejects the **whole document** with HTTP 400
+  (`Expected value of type "BigInt", found 4; Can only parse string values`),
+  so one unquoted number in an aliased batch sinks every write in it. Passed
+  as a **variable**, a JSON number is coerced and accepted; only string-built
+  documents (the usual way to alias a batch) hit this. Reads always return
+  a string (`"4"`); compare as strings.
 - `updateAttribute` with `stringValue: ""` clears the field; omitting the
   field leaves it alone. Empty string is a real value.
 - `partOfId` is a **Thing to Thing** edge. Parenting an `Object` under an
